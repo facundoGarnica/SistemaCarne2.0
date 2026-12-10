@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+
+<!-- Módulo Pedidos: tomar pedidos, inventario de carne y resumen de stock -->
+<TabPane fx:id="pestanas" prefHeight="900.0" prefWidth="1400.0" styleClass="ps-tabs" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.PedidosModuloController">
+    <stylesheets>
+        <URL value="@../styles/personal.css" />
+    </stylesheets>
+    <tabs>
+        <Tab fx:id="tabPedidos" closable="false" text="Pedidos">
+            <fx:include fx:id="pedidos" source="pedidos.fxml" />
+        </Tab>
+        <Tab fx:id="tabInventario" closable="false" text="Inventario carne">
+            <fx:include fx:id="inventario" source="inventario_carne.fxml" />
+        </Tab>
+        <Tab fx:id="tabResumen" closable="false" text="Resumen de stock">
+            <fx:include fx:id="resumen" source="resumen_stock.fxml" />
+        </Tab>
+    </tabs>
+</TabPane>

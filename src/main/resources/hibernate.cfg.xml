@@ -39,5 +39,8 @@
         <mapping class="model.MercadoPagoToken"/>
         <mapping class="model.Tarjeta"/>
         <mapping class="model.ArqueoCaja"/>
+        <mapping class="model.Pedido"/>
+        <mapping class="model.DetallePedido"/>
+        <mapping class="model.InventarioCarne"/>
     </session-factory>
 </hibernate-configuration>

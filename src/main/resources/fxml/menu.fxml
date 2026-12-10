@@ -37,6 +37,9 @@
             <Region minWidth="1.0" prefHeight="34.0" styleClass="nav-separador" />
 
             <!-- Módulos: el que está abierto queda resaltado en azul -->
+            <Button fx:id="btnPedidos" minWidth="-Infinity" mnemonicParsing="false" onAction="#handlePedidos" styleClass="nav-btn" text="Pedidos">
+               <tooltip><Tooltip text="Pedidos de clientes (F9)" /></tooltip>
+            </Button>
             <Button fx:id="btnHistorialVentas" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleHistorialVentas" styleClass="nav-btn" text="Historial">
                <tooltip><Tooltip text="Historial y reportes de ventas (F2)" /></tooltip>
             </Button>

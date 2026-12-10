@@ -39,7 +39,7 @@ import javafx.util.Duration;
  * piden la contraseña de administrador.
  *
  * Atajos de teclado: F1 Nueva Venta, F2 Historial, F3 Productos, F4 Stock,
- * F5 Personal, F6 Gastos, F7 Tarjetas, F8 Configuración.
+ * F5 Personal, F6 Gastos, F7 Tarjetas, F8 Configuración, F9 Pedidos.
  *
  * @author facun
  */
@@ -56,6 +56,8 @@ public class MenuController implements Initializable {
 
     @FXML
     private Button btnCrearVenta;
+    @FXML
+    private Button btnPedidos;
     @FXML
     private Button btnHistorialVentas;
     @FXML
@@ -220,7 +222,7 @@ public class MenuController implements Initializable {
     }
 
     /**
-     * Registra F1..F8 en la escena. Se usa un handler (no un filter) para que
+     * Registra F1..F9 en la escena. Se usa un handler (no un filter) para que
      * los controles que ya usan alguna de esas teclas (por ejemplo F4 abre un
      * ComboBox o DatePicker) la sigan recibiendo primero.
      */
@@ -242,6 +244,7 @@ public class MenuController implements Initializable {
             case F6 -> handleGastos();
             case F7 -> handleVisualizarTarjeta();
             case F8 -> handleConfiguracion();
+            case F9 -> handlePedidos();
             default -> {
                 return;
             }
@@ -287,7 +290,7 @@ public class MenuController implements Initializable {
     }
 
     private void marcarActivo(Button activo) {
-        Button[] botones = {btnHistorialVentas, btnVisualizarProductos, btnIngresarIndividual,
+        Button[] botones = {btnPedidos, btnHistorialVentas, btnVisualizarProductos, btnIngresarIndividual,
             btnPersonal, btnGastos, btnVisualizarTarjeta, btnConfiguracion};
         for (Button b : botones) {
             b.getStyleClass().remove(CLASE_ACTIVO);
@@ -300,6 +303,12 @@ public class MenuController implements Initializable {
     /** True si ese módulo ya está abierto (no se vuelve a pedir la contraseña ni a recargar). */
     private boolean yaAbierto(Button boton) {
         return overlayClientes.isVisible() && boton.getStyleClass().contains(CLASE_ACTIVO);
+    }
+
+    @FXML
+    private void handlePedidos() {
+        // Pestañas: Pedidos, Inventario carne y Resumen de stock
+        abrirModulo("/fxml/pedidos_modulo.fxml", "Pedidos", btnPedidos);
     }
 
     @FXML

@@ -1,0 +1,134 @@
+/* Ajustes propios del módulo Pedidos (el resto viene de personal.css). */
+
+/* Listas más compactas que la de empleados */
+.pd-lista .list-cell {
+    -fx-padding: 8px 14px 8px 16px;
+    -fx-font-size: 15px;
+}
+
+.pd-lista .list-cell:filled:selected {
+    -fx-padding: 8px 14px 8px 13px;
+    -fx-text-fill: #111827;
+}
+
+/* Sugerencias de productos: flotan sobre la tabla */
+.pd-sugerencias {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 14, 0, 0, 4);
+}
+
+.pd-lista-pedidos .list-cell {
+    -fx-padding: 10px 14px 10px 16px;
+}
+
+.pd-lista-pedidos .list-cell:filled:selected {
+    -fx-padding: 10px 14px 10px 13px;
+}
+
+.pd-pedido-entregado {
+    -fx-opacity: 0.55;
+}
+
+.pd-chip-entregado {
+    -fx-background-color: #dcfce7;
+    -fx-background-radius: 14px;
+    -fx-text-fill: #166534;
+    -fx-font-size: 13px;
+    -fx-padding: 2px 10px;
+}
+
+.pd-chip-pendiente {
+    -fx-background-color: #fef3c7;
+    -fx-background-radius: 14px;
+    -fx-text-fill: #92400e;
+    -fx-font-size: 13px;
+    -fx-padding: 2px 10px;
+}
+
+/* Descripción: mismo look que los campos de texto */
+.pd-textarea {
+    -fx-background-color: #d1d5db, #ffffff;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10px, 9px;
+    -fx-font-size: 15px;
+}
+
+.pd-textarea .content {
+    -fx-background-color: transparent;
+    -fx-padding: 6px 8px;
+}
+
+.pd-textarea:focused {
+    -fx-background-color: -c-primario, #ffffff;
+}
+
+.pd-textarea .scroll-pane,
+.pd-textarea .viewport {
+    -fx-background-color: transparent;
+}
+
+.pd-scroll,
+.pd-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.pd-detalle {
+    -fx-text-fill: #374151;
+    -fx-font-size: 14px;
+    -fx-line-spacing: 2px;
+}
+
+.pd-chip-atrasado {
+    -fx-background-color: #fee2e2;
+    -fx-background-radius: 14px;
+    -fx-text-fill: #991b1b;
+    -fx-font-size: 13px;
+    -fx-padding: 2px 10px;
+}
+
+/* "Disponible" en rojo cuando no alcanza */
+.ps-stat-value.pd-texto-faltante,
+.pd-texto-faltante {
+    -fx-text-fill: #dc2626;
+}
+
+/* ===================== Inventario y resumen de stock ===================== */
+
+.pd-chip-ok,
+.pd-chip-poco,
+.pd-chip-falta,
+.pd-chip-gris {
+    -fx-background-radius: 14px;
+    -fx-font-size: 13px;
+    -fx-padding: 3px 12px;
+}
+
+.pd-chip-ok {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #166534;
+}
+
+.pd-chip-poco {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #92400e;
+}
+
+.pd-chip-falta {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #991b1b;
+}
+
+.pd-chip-gris {
+    -fx-background-color: #f3f4f6;
+    -fx-text-fill: #4b5563;
+}
+
+.ps-table .table-cell.pd-celda-negativa {
+    -fx-text-fill: #dc2626;
+    -fx-font-weight: bold;
+}
+
+.ps-table .table-cell.pd-celda-fuerte {
+    -fx-font-weight: bold;
+}
