@@ -76,7 +76,7 @@ public class InventarioCarneDAO {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             List<Object[]> filas = session.createQuery(
                     "SELECT d.productoId, SUM(d.kilos) FROM DetallePedido d "
-                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL "
+                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL AND d.kilos IS NOT NULL "
                     + "GROUP BY d.productoId", Object[].class)
                     .setParameter("pendiente", Pedido.ESTADO_PENDIENTE)
                     .list();
@@ -95,7 +95,7 @@ public class InventarioCarneDAO {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             List<Object[]> filas = session.createQuery(
                     "SELECT d.productoId, COUNT(DISTINCT d.pedido.id) FROM DetallePedido d "
-                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL "
+                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL AND d.kilos IS NOT NULL "
                     + "GROUP BY d.productoId", Object[].class)
                     .setParameter("pendiente", Pedido.ESTADO_PENDIENTE)
                     .list();
@@ -113,7 +113,7 @@ public class InventarioCarneDAO {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             return session.createQuery(
                     "SELECT d.productoId, MAX(d.codigoProducto), MAX(d.nombreProducto) FROM DetallePedido d "
-                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL "
+                    + "WHERE d.pedido.estado = :pendiente AND d.productoId IS NOT NULL AND d.kilos IS NOT NULL "
                     + "GROUP BY d.productoId", Object[].class)
                     .setParameter("pendiente", Pedido.ESTADO_PENDIENTE)
                     .list();

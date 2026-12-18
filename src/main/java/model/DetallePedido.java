@@ -29,13 +29,19 @@ public class DetallePedido {
     private Long productoId;
     private int codigoProducto;
     private String nombreProducto;
+    /** Kilos pedidos; null si el renglón es por unidades. */
     private Double kilos;
+    /** Unidades pedidas (ej: 3 chorizos); null si el renglón es por kilos. */
+    private Integer unidades;
+    /** Precio por kg al tomar el pedido; null en los renglones por unidades (no se cotizan). */
     private Double precioKilo;
+    /** Estimado del renglón; 0 en los renglones por unidades. */
     private Double subtotal;
 
     public DetallePedido() {
     }
 
+    /** Renglón por kilos: el estimado es kilos × precio. */
     public DetallePedido(Producto producto, double kilos) {
         this.productoId = producto.getId();
         this.codigoProducto = producto.getCodigo();
@@ -43,6 +49,29 @@ public class DetallePedido {
         this.kilos = kilos;
         this.precioKilo = producto.getPrecio() != null ? producto.getPrecio() : 0.0;
         this.subtotal = kilos * this.precioKilo;
+    }
+
+    /** Renglón por unidades: no se calcula su costo ni descuenta kilos del inventario. */
+    public static DetallePedido porUnidades(Producto producto, int unidades) {
+        DetallePedido d = new DetallePedido();
+        d.productoId = producto.getId();
+        d.codigoProducto = producto.getCodigo();
+        d.nombreProducto = producto.getNombre();
+        d.unidades = unidades;
+        d.subtotal = 0.0;
+        return d;
+    }
+
+    public boolean isPorUnidades() {
+        return unidades != null;
+    }
+
+    public Integer getUnidades() {
+        return unidades;
+    }
+
+    public void setUnidades(Integer unidades) {
+        this.unidades = unidades;
     }
 
     public Long getId() {

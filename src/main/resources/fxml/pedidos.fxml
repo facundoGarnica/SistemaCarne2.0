@@ -32,6 +32,7 @@
 
     <fx:define>
         <ToggleGroup fx:id="grupoTurno" />
+        <ToggleGroup fx:id="grupoMedida" />
     </fx:define>
 
     <HBox spacing="18.0" VBox.vgrow="ALWAYS">
@@ -85,15 +86,22 @@
                     <VBox spacing="6.0" HBox.hgrow="ALWAYS">
                         <Label styleClass="ps-field-label" text="Producto" />
                         <StackPane fx:id="boxBuscarProducto" alignment="CENTER_LEFT">
-                            <TextField fx:id="txtBuscarProducto" minHeight="-Infinity" maxWidth="Infinity" onAction="#elegirProductoBuscado" promptText="Código o nombre (ej: 3 o asado)" styleClass="ps-input, ps-input-busqueda" />
+                            <TextField fx:id="txtBuscarProducto" minHeight="-Infinity" maxWidth="Infinity" onAction="#elegirProductoBuscado" promptText="Código o nombre" styleClass="ps-input, ps-input-busqueda" />
                             <SVGPath content="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.41-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" mouseTransparent="true" scaleX="0.75" scaleY="0.75" styleClass="ps-icon-muted">
                                 <StackPane.margin><Insets left="14.0" /></StackPane.margin>
                             </SVGPath>
                         </StackPane>
                     </VBox>
+                    <!-- Cantidad en kilos (se cotiza) o en unidades (no se cotiza). En el campo, "u" cambia a unidades y "k" a kilos -->
                     <VBox spacing="6.0">
-                        <Label styleClass="ps-field-label" text="Kilos" />
-                        <TextField fx:id="txtKilos" minHeight="-Infinity" prefWidth="120.0" onAction="#agregarProducto" promptText="Ej: 1,5" styleClass="ps-input" />
+                        <Label styleClass="ps-field-label" text="Cantidad" />
+                        <HBox spacing="6.0">
+                            <TextField fx:id="txtKilos" minHeight="-Infinity" prefWidth="90.0" onAction="#agregarProducto" promptText="Ej: 1,5" styleClass="ps-input" />
+                            <HBox minHeight="-Infinity" styleClass="ps-segmentado">
+                                <ToggleButton fx:id="tglKilos" minWidth="-Infinity" selected="true" styleClass="ps-segmento, ps-segmento-izq" text="Kg" toggleGroup="$grupoMedida" />
+                                <ToggleButton fx:id="tglUnidades" minWidth="-Infinity" styleClass="ps-segmento, ps-segmento-der" text="Unid." toggleGroup="$grupoMedida" />
+                            </HBox>
+                        </HBox>
                     </VBox>
                     <VBox minWidth="130.0" spacing="0.0">
                         <Label styleClass="ps-stat-label" text="Estimado" />
@@ -117,7 +125,7 @@
                     <columns>
                         <TableColumn fx:id="colItemCodigo" prefWidth="80.0" text="Código" />
                         <TableColumn fx:id="colItemProducto" prefWidth="240.0" text="Producto" />
-                        <TableColumn fx:id="colItemKilos" prefWidth="100.0" styleClass="ps-col-right" text="Kilos" />
+                        <TableColumn fx:id="colItemKilos" prefWidth="100.0" styleClass="ps-col-right" text="Cantidad" />
                         <TableColumn fx:id="colItemPrecio" prefWidth="120.0" styleClass="ps-col-right" text="Precio x kg" />
                         <TableColumn fx:id="colItemSubtotal" prefWidth="130.0" styleClass="ps-col-right" text="Estimado" />
                         <TableColumn fx:id="colItemQuitar" maxWidth="60.0" minWidth="60.0" prefWidth="60.0" sortable="false" />

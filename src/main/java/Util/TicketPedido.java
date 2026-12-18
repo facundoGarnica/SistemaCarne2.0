@@ -72,6 +72,12 @@ public final class TicketPedido {
 
         for (DetallePedido d : p.getItems()) {
             envolver(t, String.format("[%3d] %s", d.getCodigoProducto(), d.getNombreProducto()), ANCHO);
+            if (d.isPorUnidades()) {
+                // Por unidades: sin precio
+                t.append(NEGRITA_ON).append("  ").append(d.getUnidades())
+                        .append(d.getUnidades() == 1 ? " unidad" : " unidades").append(NEGRITA_OFF).append("\n");
+                continue;
+            }
             double kg = d.getKilos() != null ? d.getKilos() : 0.0;
             double precio = d.getPrecioKilo() != null ? d.getPrecioKilo() : 0.0;
             double sub = d.getSubtotal() != null ? d.getSubtotal() : 0.0;
@@ -84,6 +90,9 @@ public final class TicketPedido {
         double total = p.getTotalEstimado() != null ? p.getTotalEstimado() : 0.0;
         t.append(NEGRITA_ON).append(izquierdaDerecha("TOTAL ESTIMADO", "$" + moneda.format(total)))
                 .append(NEGRITA_OFF).append("\n");
+        if (p.getItems().stream().anyMatch(DetallePedido::isPorUnidades)) {
+            t.append("(sin contar lo pedido por unidad)\n");
+        }
         if (p.getSena() != null && p.getSena() > 0) {
             t.append(izquierdaDerecha("Sena", "$" + moneda.format(p.getSena()))).append("\n");
             t.append(izquierdaDerecha("Resta aprox.", "$" + moneda.format(Math.max(0, total - p.getSena()))))

@@ -43,6 +43,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -99,6 +100,9 @@ public class PedidosController implements Initializable {
     @FXML private StackPane boxBuscarProducto;
     @FXML private Label lblPrecioElegido;
     @FXML private TextField txtKilos;
+    @FXML private ToggleGroup grupoMedida;
+    @FXML private ToggleButton tglKilos;
+    @FXML private ToggleButton tglUnidades;
     @FXML private Label lblEstimadoItem;
     @FXML private Label lblDisponible;
     @FXML private Label lblDisponibleSub;
@@ -235,7 +239,7 @@ public class PedidosController implements Initializable {
         buscador = new BuscadorProducto(txtBuscarProducto, lvProductos, boxBuscarProducto,
                 p -> p.getCodigo() + " - " + p.getNombre() + "   ·   $ " + formatoMoneda.format(precioDe(p)) + " x kg",
                 p -> {
-                    lblPrecioElegido.setText(p == null ? " " : "$ " + formatoMoneda.format(precioDe(p)) + " por kg");
+
                     actualizarEstimadoItem();
                     actualizarDisponibleItem();
                     if (p != null) {
@@ -246,14 +250,40 @@ public class PedidosController implements Initializable {
             actualizarEstimadoItem();
             actualizarDisponibleItem();
         });
+
+        // Siempre queda una medida elegida; al cambiarla se recalcula
+        grupoMedida.selectedToggleProperty().addListener((obs, anterior, nuevo) -> {
+            if (nuevo == null) {
+                grupoMedida.selectToggle(anterior);
+                return;
+            }
+            txtKilos.setPromptText(porUnidades() ? "Ej: 3" : "Ej: 1,5");
+            actualizarEstimadoItem();
+            actualizarDisponibleItem();
+        });
+        // Atajo en el campo Cantidad: "u" pasa a unidades y "k" a kilos
+        txtKilos.addEventFilter(KeyEvent.KEY_TYPED, e -> {
+            String c = e.getCharacter() == null ? "" : e.getCharacter().toLowerCase(ES_AR);
+            if (c.equals("u")) {
+                tglUnidades.setSelected(true);
+                e.consume();
+            } else if (c.equals("k")) {
+                tglKilos.setSelected(true);
+                e.consume();
+            }
+        });
     }
 
-    /** Enter en Producto: elige el producto buscado y pasa a Kilos. */
+    /** Enter en Producto: elige el producto buscado y pasa a Cantidad. */
     @FXML
     private void elegirProductoBuscado() {
         if (buscador.elegirBuscado() != null) {
             txtKilos.requestFocus();
         }
+    }
+
+    private boolean porUnidades() {
+        return tglUnidades.isSelected();
     }
 
     private static double precioDe(Producto p) {
@@ -274,9 +304,26 @@ public class PedidosController implements Initializable {
         }
     }
 
+    /** Lee las unidades: un número entero mayor a 0, o null. */
+    private Integer leerUnidades() {
+        String texto = txtKilos.getText() == null ? "" : txtKilos.getText().trim();
+        if (!texto.matches("\\d{1,4}")) {
+            return null;
+        }
+        int unidades = Integer.parseInt(texto);
+        return unidades > 0 ? unidades : null;
+    }
+
     private void actualizarEstimadoItem() {
-        Double kilos = leerKilos();
         Producto p = buscador.getElegido();
+        if (porUnidades()) {
+            // Por unidades no se cotiza
+            lblEstimadoItem.setText("—");
+            lblPrecioElegido.setText(p == null ? " " : "Por unidad: sin precio");
+            return;
+        }
+        lblPrecioElegido.setText(p == null ? " " : "$ " + formatoMoneda.format(precioDe(p)) + " por kg");
+        Double kilos = leerKilos();
         if (p == null || kilos == null) {
             lblEstimadoItem.setText("$ 0");
             return;
@@ -295,7 +342,8 @@ public class PedidosController implements Initializable {
 
     /**
      * Muestra cuánto queda disponible del producto elegido: inventario menos
-     * lo anotado en pedidos pendientes y lo ya cargado en este pedido.
+     * lo anotado en pedidos pendientes y lo ya cargado en este pedido (en kg;
+     * lo pedido por unidades no se cuenta).
      */
     private void actualizarDisponibleItem() {
         lblDisponible.getStyleClass().remove("pd-texto-faltante");
@@ -312,11 +360,11 @@ public class PedidosController implements Initializable {
             return;
         }
         double enEstePedido = items.stream()
-                .filter(i -> p.getId().equals(i.getProductoId()))
+                .filter(i -> p.getId().equals(i.getProductoId()) && !i.isPorUnidades())
                 .mapToDouble(DetallePedido::getKilos).sum();
         double disponible = inventario - comprometidoPorProducto.getOrDefault(p.getId(), 0.0) - enEstePedido;
         lblDisponible.setText(formatoKilos.format(disponible) + " kg");
-        Double kilos = leerKilos();
+        Double kilos = porUnidades() ? null : leerKilos();
         if (disponible <= 0 || (kilos != null && kilos > disponible)) {
             lblDisponible.getStyleClass().add("pd-texto-faltante");
             lblDisponibleSub.setText(kilos != null && kilos > disponible ? "No alcanza para este pedido" : "No queda disponible");
@@ -333,28 +381,47 @@ public class PedidosController implements Initializable {
             txtBuscarProducto.requestFocus();
             return;
         }
-        Double kilos = leerKilos();
-        if (kilos == null) {
-            avisar("Ingresá los kilos (por ejemplo 1,5).");
-            txtKilos.requestFocus();
-            return;
-        }
 
-        // Si el producto ya estaba en el pedido, se suman los kilos
-        DetallePedido existente = items.stream()
-                .filter(i -> i.getProductoId() != null && i.getProductoId().equals(p.getId()))
-                .findFirst().orElse(null);
-        if (existente != null) {
-            double total = existente.getKilos() + kilos;
-            existente.setKilos(total);
-            existente.setSubtotal(total * existente.getPrecioKilo());
-            tblItems.refresh();
+        if (porUnidades()) {
+            Integer unidades = leerUnidades();
+            if (unidades == null) {
+                avisar("Ingresá la cantidad de unidades, un número entero (por ejemplo 3).");
+                txtKilos.requestFocus();
+                return;
+            }
+            // Si ya estaba por unidades, se suman
+            DetallePedido existente = items.stream()
+                    .filter(i -> i.isPorUnidades() && p.getId().equals(i.getProductoId()))
+                    .findFirst().orElse(null);
+            if (existente != null) {
+                existente.setUnidades(existente.getUnidades() + unidades);
+                tblItems.refresh();
+            } else {
+                items.add(DetallePedido.porUnidades(p, unidades));
+            }
         } else {
-            items.add(new DetallePedido(p, kilos));
+            Double kilos = leerKilos();
+            if (kilos == null) {
+                avisar("Ingresá los kilos (por ejemplo 1,5).");
+                txtKilos.requestFocus();
+                return;
+            }
+            // Si ya estaba por kilos, se suman
+            DetallePedido existente = items.stream()
+                    .filter(i -> !i.isPorUnidades() && p.getId().equals(i.getProductoId()))
+                    .findFirst().orElse(null);
+            if (existente != null) {
+                double total = existente.getKilos() + kilos;
+                existente.setKilos(total);
+                existente.setSubtotal(total * existente.getPrecioKilo());
+                tblItems.refresh();
+            } else {
+                items.add(new DetallePedido(p, kilos));
+            }
         }
         actualizarTotal();
 
-        // Listo para el próximo producto
+        // Listo para el próximo producto (vuelve a kilos, lo más común)
         limpiarProductoElegido();
         txtBuscarProducto.requestFocus();
     }
@@ -362,18 +429,26 @@ public class PedidosController implements Initializable {
     private void limpiarProductoElegido() {
         buscador.limpiar();
         txtKilos.clear();
+        tglKilos.setSelected(true);
         lblPrecioElegido.setText(" ");
         lblEstimadoItem.setText("$ 0");
         actualizarDisponibleItem();
+    }
+
+    /** "1,5 kg" o "3 u." */
+    private String cantidadTexto(DetallePedido d) {
+        return d.isPorUnidades() ? d.getUnidades() + " u." : formatoKilos.format(d.getKilos()) + " kg";
     }
 
     private void configurarTablaItems() {
         tblItems.setItems(items);
         colItemCodigo.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getCodigoProducto())));
         colItemProducto.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombreProducto()));
-        colItemKilos.setCellValueFactory(c -> new SimpleStringProperty(formatoKilos.format(c.getValue().getKilos()) + " kg"));
-        colItemPrecio.setCellValueFactory(c -> new SimpleStringProperty("$ " + formatoMoneda.format(c.getValue().getPrecioKilo())));
-        colItemSubtotal.setCellValueFactory(c -> new SimpleStringProperty("$ " + formatoMoneda.format(c.getValue().getSubtotal())));
+        colItemKilos.setCellValueFactory(c -> new SimpleStringProperty(cantidadTexto(c.getValue())));
+        colItemPrecio.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isPorUnidades()
+                ? "—" : "$ " + formatoMoneda.format(c.getValue().getPrecioKilo())));
+        colItemSubtotal.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isPorUnidades()
+                ? "Sin cotizar" : "$ " + formatoMoneda.format(c.getValue().getSubtotal())));
 
         colItemQuitar.setCellFactory(col -> new TableCell<>() {
             private final Button quitar = botonIcono(
@@ -649,11 +724,17 @@ public class PedidosController implements Initializable {
                 .append(p.getHora().format(FORMATO_HORA)).append(" hs (turno ").append(p.getTurno()).append(")\n\n");
         for (DetallePedido d : p.getItems()) {
             sb.append("• ").append(d.getCodigoProducto()).append(" - ").append(d.getNombreProducto())
-                    .append(": ").append(formatoKilos.format(d.getKilos())).append(" kg  ($ ")
-                    .append(formatoMoneda.format(d.getSubtotal())).append(")\n");
+                    .append(": ").append(cantidadTexto(d));
+            if (!d.isPorUnidades()) {
+                sb.append("  ($ ").append(formatoMoneda.format(d.getSubtotal())).append(")");
+            }
+            sb.append("\n");
         }
         double total = p.getTotalEstimado() != null ? p.getTotalEstimado() : 0.0;
         sb.append("\nTotal estimado: $ ").append(formatoMoneda.format(total));
+        if (p.getItems().stream().anyMatch(DetallePedido::isPorUnidades)) {
+            sb.append("  (sin contar lo pedido por unidad)");
+        }
         if (p.getSena() != null && p.getSena() > 0) {
             sb.append("\nSeña: $ ").append(formatoMoneda.format(p.getSena()))
                     .append("  ·  Resta aprox.: $ ").append(formatoMoneda.format(Math.max(0, total - p.getSena())));
