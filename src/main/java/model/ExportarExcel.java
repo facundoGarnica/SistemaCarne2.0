@@ -35,9 +35,9 @@ public class ExportarExcel {
                         venta.getFecha().format(formato)
                 );
 
-                // Solo lo cobrado en virtual (en un pago mixto, la parte por QR)
+                // Monto total de la venta (efectivo, virtual o mixta)
                 row.createCell(1).setCellValue(
-                        venta.montoEnVirtual()
+                        venta.getTotal() != null ? venta.getTotal() : 0.0
                 );
             }
 

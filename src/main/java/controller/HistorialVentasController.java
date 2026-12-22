@@ -556,19 +556,20 @@ public class HistorialVentasController implements Initializable {
 
     @FXML
     public void exportarVentasExcel() {
-        // Exporta las ventas virtuales del período elegido en pantalla
+        // Exporta las ventas (virtuales y en efectivo) del período elegido en pantalla
         LocalDate fechaDesde = periodoDesde;
         LocalDate fechaHasta = periodoHasta;
 
         try {
             List<Venta> ventas = ventaDao.buscarVentasPorFecha(fechaDesde, fechaHasta);
 
-            // Solo ventas virtuales
+            // Ventas virtuales y en efectivo
             ventas = ventas.stream()
                     .filter(v -> {
                         String medio = v.getMedioPago();
                         return medio != null
                                 && (medio.equalsIgnoreCase("Virtual")
+                                || medio.equalsIgnoreCase("Efectivo")
                                 || v.esMixto()
                                 || medio.toLowerCase().contains("virtual")
                                 || medio.toLowerCase().contains("transferencia")
@@ -577,16 +578,16 @@ public class HistorialVentasController implements Initializable {
                     .toList();
 
             if (ventas.isEmpty()) {
-                mostrarAdvertencia("Sin resultados", "No existen ventas virtuales en ese rango de fechas.");
+                mostrarAdvertencia("Sin resultados", "No existen ventas en ese rango de fechas.");
                 return;
             }
 
             FileChooser fileChooser = new FileChooser();
-            fileChooser.setTitle("Guardar reporte de ventas virtuales");
+            fileChooser.setTitle("Guardar reporte de ventas");
             fileChooser.getExtensionFilters().add(
                     new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx")
             );
-            fileChooser.setInitialFileName("VentasVirtuales_" + fechaDesde + "_" + fechaHasta + ".xlsx");
+            fileChooser.setInitialFileName("Ventas_" + fechaDesde + "_" + fechaHasta + ".xlsx");
 
             File archivo = fileChooser.showSaveDialog(tlbVerVentas.getScene().getWindow());
 
