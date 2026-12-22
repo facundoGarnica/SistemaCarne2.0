@@ -44,11 +44,6 @@
                     <SVGPath content="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v16h12V9h-5V4H6zm5 7h2v4.17l1.59-1.58L16 15l-4 4-4-4 1.41-1.41L11 15.17V11z" scaleX="0.72" scaleY="0.72" styleClass="hv-icon" />
                 </graphic>
             </Button>
-            <Button minWidth="-Infinity" onAction="#imprimirReporteCompleto" styleClass="hv-btn-outline" text="Cierre de caja">
-                <graphic>
-                    <SVGPath content="M7 3h10v4h1a3 3 0 0 1 3 3v6h-4v5H7v-5H3v-6a3 3 0 0 1 3-3h1V3zm2 2v2h6V5H9zm-3 4a1 1 0 0 0-1 1v4h2v-2h10v2h2v-4a1 1 0 0 0-1-1H6zm3 5v5h6v-5H9z" scaleX="0.72" scaleY="0.72" styleClass="hv-icon" />
-                </graphic>
-            </Button>
         </HBox>
 
         <!-- Filtros de período y medio de pago -->

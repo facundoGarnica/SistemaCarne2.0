@@ -6,8 +6,6 @@ package controller;
 
 import Util.ComprobanteVenta;
 import Util.DialogoUtil;
-import Util.HorarioLocal;
-import dao.GastoDAO;
 import dao.VentaDAO;
 import dao.DetalleVentaDAO;
 import java.io.File;
@@ -18,10 +16,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import javafx.application.Platform;
@@ -29,7 +25,6 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
@@ -78,7 +73,6 @@ public class HistorialVentasController implements Initializable {
 
     private VentaDAO ventaDao;
     private DetalleVentaDAO detalleVentaDao;
-    private GastoDAO gastoDao;
 
     /** Ventas del período cargado (sin filtrar por medio de pago). */
     private ObservableList<Venta> observableVentas = FXCollections.observableArrayList();
@@ -149,7 +143,6 @@ public class HistorialVentasController implements Initializable {
     public void initialize(URL url, ResourceBundle rb) {
         ventaDao = new VentaDAO();
         detalleVentaDao = new DetalleVentaDAO();
-        gastoDao = new GastoDAO();
 
         ventasFiltradas = new FilteredList<>(observableVentas, v -> true);
         tlbVerVentas.setItems(ventasFiltradas);
@@ -548,36 +541,17 @@ public class HistorialVentasController implements Initializable {
         hiloImpresion.start();
     }
 
-    private String centrar(String texto) {
-        int ancho = 32;
-        int espacios = Math.max(0, (ancho - texto.length()) / 2);
-        return " ".repeat(espacios) + texto;
-    }
-
     @FXML
     public void exportarVentasExcel() {
-        // Exporta las ventas (virtuales y en efectivo) del período elegido en pantalla
+        // Exporta TODAS las ventas del período elegido en pantalla: efectivo,
+        // virtuales y mixtas (sin filtrar por medio de pago, para no perder ninguna)
         LocalDate fechaDesde = periodoDesde;
         LocalDate fechaHasta = periodoHasta;
 
         try {
             List<Venta> ventas = ventaDao.buscarVentasPorFecha(fechaDesde, fechaHasta);
 
-            // Ventas virtuales y en efectivo
-            ventas = ventas.stream()
-                    .filter(v -> {
-                        String medio = v.getMedioPago();
-                        return medio != null
-                                && (medio.equalsIgnoreCase("Virtual")
-                                || medio.equalsIgnoreCase("Efectivo")
-                                || v.esMixto()
-                                || medio.toLowerCase().contains("virtual")
-                                || medio.toLowerCase().contains("transferencia")
-                                || medio.toLowerCase().contains("tarjeta"));
-                    })
-                    .toList();
-
-            if (ventas.isEmpty()) {
+            if (ventas == null || ventas.isEmpty()) {
                 mostrarAdvertencia("Sin resultados", "No existen ventas en ese rango de fechas.");
                 return;
             }
@@ -587,139 +561,24 @@ public class HistorialVentasController implements Initializable {
             fileChooser.getExtensionFilters().add(
                     new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx")
             );
-            fileChooser.setInitialFileName("Ventas_" + fechaDesde + "_" + fechaHasta + ".xlsx");
+            // Nombre simple: "ventas 1-12 al 10-12" (o "ventas 22-12" si es un solo día)
+            DateTimeFormatter diaMes = DateTimeFormatter.ofPattern("d-M");
+            String nombre = fechaDesde.equals(fechaHasta)
+                    ? "ventas " + fechaDesde.format(diaMes)
+                    : "ventas " + fechaDesde.format(diaMes) + " al " + fechaHasta.format(diaMes);
+            fileChooser.setInitialFileName(nombre + ".xlsx");
 
             File archivo = fileChooser.showSaveDialog(tlbVerVentas.getScene().getWindow());
 
             if (archivo != null) {
                 ExportarExcel.exportarVentas(ventas, archivo.getAbsolutePath());
+                mostrarInformacion("Exportado", "Se exportaron " + ventas.size() + " ventas a:\n" + archivo.getName());
             }
 
         } catch (Exception e) {
             e.printStackTrace();
             mostrarError("Error al exportar", "No se pudo generar el archivo Excel.\n\n" + e.getMessage());
         }
-    }
-
-    /**
-     * Devuelve el período actualmente mostrado en pantalla (Hoy, Ayer,
-     * Esta semana, Este mes o el rango elegido) para usarlo en el cierre de caja.
-     */
-    private LocalDate[] obtenerRangoFiltroActual() {
-        return new LocalDate[]{periodoDesde, periodoHasta};
-    }
-
-    /**
-     * Imprime un ticket con el resumen de ventas del período filtrado,
-     * desglosado por franja horaria del local (mañana 08:30-13:00 y tarde
-     * 17:00-21:00), más el total gastado en el mismo período.
-     */
-    @FXML
-    public void imprimirReporteCompleto(ActionEvent event) {
-        LocalDate[] rango = obtenerRangoFiltroActual();
-        LocalDate desde = rango[0];
-        LocalDate hasta = rango[1];
-
-        try {
-            List<Venta> ventas = ventaDao.buscarVentasPorFecha(desde, hasta);
-            if (ventas == null || ventas.isEmpty()) {
-                mostrarAdvertencia("Sin datos", "No hay ventas registradas en el período seleccionado.");
-                return;
-            }
-
-            Map<String, ResumenFranja> porFranja = new LinkedHashMap<>();
-            porFranja.put(HorarioLocal.MANIANA, new ResumenFranja());
-            porFranja.put(HorarioLocal.TARDE, new ResumenFranja());
-            porFranja.put(HorarioLocal.FUERA_DE_HORARIO, new ResumenFranja());
-
-            double totalGeneral = 0.0;
-            for (Venta venta : ventas) {
-                LocalDateTime fecha = venta.getFecha();
-                String franja = HorarioLocal.determinarFranja(fecha != null ? fecha.toLocalTime() : null);
-                ResumenFranja resumen = porFranja.get(franja);
-
-                double total = venta.getTotal();
-                resumen.cantidad++;
-                resumen.total += total;
-                // Pago mixto: cada parte va a su columna
-                resumen.efectivo += venta.montoEnEfectivo();
-                resumen.virtual += venta.montoEnVirtual();
-                totalGeneral += total;
-            }
-
-            double totalGastado = gastoDao.sumarGastosPorRango(desde, hasta);
-
-            StringBuilder ticket = new StringBuilder();
-
-            ticket.append(centrar("CARNICERIA MONCHO")).append("\n");
-            ticket.append(centrar("REPORTE POR HORARIO")).append("\n");
-            ticket.append(lineaSeparadora()).append("\n");
-
-            if (desde.equals(hasta)) {
-                ticket.append("Fecha: ").append(desde.format(FORMATO_FECHA)).append("\n");
-            } else {
-                ticket.append("Desde: ").append(desde.format(FORMATO_FECHA)).append("\n");
-                ticket.append("Hasta: ").append(hasta.format(FORMATO_FECHA)).append("\n");
-            }
-            ticket.append("Impreso: ")
-                    .append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
-                    .append("\n");
-            ticket.append(lineaSeparadora()).append("\n");
-
-            ticket.append("MAÑANA (08:30 a 13:00)\n");
-            ticket.append(fila(porFranja.get(HorarioLocal.MANIANA))).append("\n");
-            ticket.append(lineaSeparadora()).append("\n");
-
-            ticket.append("TARDE (17:00 a 21:00)\n");
-            ticket.append(fila(porFranja.get(HorarioLocal.TARDE))).append("\n");
-            ticket.append(lineaSeparadora()).append("\n");
-
-            ResumenFranja fueraDeHorario = porFranja.get(HorarioLocal.FUERA_DE_HORARIO);
-            if (fueraDeHorario.cantidad > 0) {
-                ticket.append("FUERA DE HORARIO\n");
-                ticket.append(fila(fueraDeHorario)).append("\n");
-                ticket.append(lineaSeparadora()).append("\n");
-            }
-
-            ticket.append("TOTAL GENERAL\n");
-            ticket.append(filaMontos("Total vendido", "$" + formatoMoneda.format(totalGeneral))).append("\n");
-            ticket.append(filaMontos("Total gastado", "$" + formatoMoneda.format(totalGastado))).append("\n");
-            ticket.append("\n\n\n");
-
-            imprimirEnSegundoPlano((Node) event.getSource(), ticket.toString());
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            mostrarError("Error de impresión", "No se pudo imprimir el reporte completo.");
-        }
-    }
-
-    /** Acumulador de cantidad/total/efectivo/virtual de ventas dentro de una franja horaria. */
-    private static class ResumenFranja {
-        int cantidad = 0;
-        double total = 0.0;
-        double efectivo = 0.0;
-        double virtual = 0.0;
-    }
-
-    private String fila(ResumenFranja resumen) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(filaMontos("Ventas", String.valueOf(resumen.cantidad))).append("\n");
-        sb.append(filaMontos("Total vendido", "$" + formatoMoneda.format(resumen.total))).append("\n");
-        sb.append(filaMontos("  Efectivo", "$" + formatoMoneda.format(resumen.efectivo))).append("\n");
-        sb.append(filaMontos("  Virtual", "$" + formatoMoneda.format(resumen.virtual)));
-        return sb.toString();
-    }
-
-    /** Alinea etiqueta a la izquierda y valor a la derecha en el ancho de ticket (32 columnas). */
-    private String filaMontos(String etiqueta, String valor) {
-        int ancho = 32;
-        int espacios = Math.max(1, ancho - etiqueta.length() - valor.length());
-        return etiqueta + " ".repeat(espacios) + valor;
-    }
-
-    private String lineaSeparadora() {
-        return "-".repeat(32);
     }
 
     private void actualizarEstadisticas() {
@@ -757,6 +616,15 @@ public class HistorialVentasController implements Initializable {
 
     private void mostrarAdvertencia(String titulo, String mensaje) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
+        DialogoUtil.aplicarEstilo(alert);
+        alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+        alert.showAndWait();
+    }
+
+    private void mostrarInformacion(String titulo, String mensaje) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
         DialogoUtil.aplicarEstilo(alert);
         alert.setTitle(titulo);
         alert.setHeaderText(null);
