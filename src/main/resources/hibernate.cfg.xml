@@ -32,6 +32,7 @@
         <mapping class="model.Producto"/>
         <mapping class="model.Stock"/>
         <mapping class="model.Venta"/>
+        <mapping class="model.ExportacionArca"/>
         <mapping class="model.Empleado"/>
         <mapping class="model.TurnoEmpleados"/>
         <mapping class="model.Gastos"/>

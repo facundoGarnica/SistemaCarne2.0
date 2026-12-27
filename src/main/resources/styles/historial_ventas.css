@@ -645,3 +645,20 @@
     -fx-text-fill: #4b5563;
     -fx-font-size: 14px;
 }
+
+/* ==============================
+   EXPORTACIÓN PARA ARCA
+   ============================== */
+.hv-arca-pendientes {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #b45309;
+}
+.hv-arca-pendientes.hv-arca-al-dia {
+    -fx-text-fill: #15803d;
+}
+.hv-arca-ok {
+    -fx-text-fill: #15803d;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}

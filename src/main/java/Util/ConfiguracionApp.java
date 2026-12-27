@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 /**
@@ -125,6 +127,37 @@ public final class ConfiguracionApp {
             }
         }
         return config;
+    }
+
+    /**
+     * Guarda (o cambia) un valor en config.properties sin tocar el resto del
+     * archivo ni sus comentarios. Las barras \ se guardan como / porque en
+     * un .properties la \ es un carácter especial.
+     */
+    public static synchronized void guardarValor(String clave, String valor, String comentario) throws IOException {
+        String limpio = valor.replace('\\', '/');
+        Path archivo = carpetaInstalacion().resolve("config.properties");
+        List<String> lineas = Files.isRegularFile(archivo)
+                ? new ArrayList<>(Files.readAllLines(archivo, StandardCharsets.UTF_8))
+                : new ArrayList<>();
+        boolean reemplazada = false;
+        for (int i = 0; i < lineas.size(); i++) {
+            String l = lineas.get(i).trim();
+            if (l.startsWith(clave + "=") || l.startsWith(clave + " =")) {
+                lineas.set(i, clave + "=" + limpio);
+                reemplazada = true;
+                break;
+            }
+        }
+        if (!reemplazada) {
+            lineas.add("");
+            if (comentario != null) {
+                lineas.add("# " + comentario);
+            }
+            lineas.add(clave + "=" + limpio);
+        }
+        Files.write(archivo, lineas, StandardCharsets.UTF_8);
+        config().setProperty(clave, limpio);
     }
 
     /** Valor de config.properties, o null si no está o está vacío. */

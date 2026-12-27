@@ -48,7 +48,20 @@ public class Venta {
     @Column(name = "monto_efectivo")
     private Double montoEfectivo;
 
+    /** Exportación para ARCA en la que salió esta venta; null = pendiente de subir. */
+    @ManyToOne
+    @JoinColumn(name = "exportacion_arca_id")
+    private ExportacionArca exportacionArca;
+
     public static final String MIXTO = "Mixto";
+
+    public ExportacionArca getExportacionArca() {
+        return exportacionArca;
+    }
+
+    public void setExportacionArca(ExportacionArca exportacionArca) {
+        this.exportacionArca = exportacionArca;
+    }
 
     public Venta() {
     }

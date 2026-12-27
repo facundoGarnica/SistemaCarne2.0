@@ -6,6 +6,9 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -39,11 +42,23 @@
                 <Label fx:id="lblPeriodo" styleClass="hv-subtitle" text="Hoy" />
             </VBox>
             <Region HBox.hgrow="ALWAYS" />
-            <Button minWidth="-Infinity" onAction="#exportarVentasExcel" styleClass="hv-btn-outline" text="Exportar">
+            <VBox alignment="CENTER_RIGHT" spacing="2.0">
+                <Label fx:id="lblArcaPendientes" styleClass="hv-arca-pendientes" text="ARCA: —" />
+                <Label fx:id="lblArcaUltima" styleClass="hv-muted" text="" />
+            </VBox>
+            <Button fx:id="btnExportarArca" minWidth="-Infinity" onAction="#exportarParaArca" styleClass="hv-btn" text="Exportar para ARCA">
                 <graphic>
                     <SVGPath content="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v16h12V9h-5V4H6zm5 7h2v4.17l1.59-1.58L16 15l-4 4-4-4 1.41-1.41L11 15.17V11z" scaleX="0.72" scaleY="0.72" styleClass="hv-icon" />
                 </graphic>
             </Button>
+            <MenuButton minWidth="-Infinity" styleClass="hv-btn-outline" text="Más">
+                <items>
+                    <MenuItem onAction="#deshacerUltimaExportacion" text="Deshacer última exportación" />
+                    <MenuItem onAction="#cambiarCarpetaArca" text="Cambiar carpeta de Drive" />
+                    <SeparatorMenuItem />
+                    <MenuItem onAction="#exportarVentasExcel" text="Exportar el período en pantalla (sin marcar)" />
+                </items>
+            </MenuButton>
         </HBox>
 
         <!-- Filtros de período y medio de pago -->
