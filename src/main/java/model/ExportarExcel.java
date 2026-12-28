@@ -5,17 +5,17 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class ExportarExcel {
 
     /**
      * Exporta las ventas (efectivo, virtuales y mixtas) a un Excel con
-     * columnas Fecha y Monto. Todas las filas llevan la fecha del día en que
-     * se exporta el archivo; se conserva la hora original de cada venta.
+     * columnas Fecha y Monto. Cada fila lleva la fecha y hora reales de su
+     * venta, ordenadas de la más vieja a la más nueva.
      */
     public static void exportarVentas(List<Venta> ventas, String ruta) throws IOException {
 
@@ -30,16 +30,18 @@ public class ExportarExcel {
             encabezado.createCell(1).setCellValue("Monto");
 
             DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-            LocalDate hoy = LocalDate.now();
+
+            List<Venta> ordenadas = new ArrayList<>(ventas);
+            ordenadas.sort(Comparator.comparing(Venta::getFecha,
+                    Comparator.nullsLast(Comparator.naturalOrder())));
 
             int fila = 1;
-            for (Venta venta : ventas) {
+            for (Venta venta : ordenadas) {
                 Row row = hoja.createRow(fila++);
 
-                LocalTime hora = venta.getFecha() != null
-                        ? venta.getFecha().toLocalTime()
-                        : LocalTime.MIDNIGHT;
-                row.createCell(0).setCellValue(hoy.atTime(hora).format(formato));
+                // Fecha y hora reales en que se hizo la venta
+                row.createCell(0).setCellValue(
+                        venta.getFecha() != null ? venta.getFecha().format(formato) : "");
 
                 // Monto total de la venta (efectivo, virtual o mixta)
                 row.createCell(1).setCellValue(venta.getTotal() != null ? venta.getTotal() : 0.0);

@@ -589,6 +589,10 @@ public class HistorialVentasController implements Initializable {
                 return;
             }
 
+            if (!confirmarSiYaExportadas(ventas)) {
+                return;
+            }
+
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle("Guardar reporte de ventas");
             fileChooser.getExtensionFilters().add(
@@ -657,7 +661,9 @@ public class HistorialVentasController implements Initializable {
 
             List<Venta> pendientes = exportacionArcaDao.buscarPendientes();
             if (pendientes.isEmpty()) {
-                mostrarInformacion("Nada para exportar", "No hay ventas nuevas desde la última exportación.");
+                mostrarInformacion("Nada para exportar", "No hay ventas nuevas desde la última exportación.\n\n"
+                        + "Si necesitás volver a sacar ventas que ya se exportaron, elegí el período en pantalla "
+                        + "y usá Más > Exportar el período en pantalla.");
                 actualizarEstadoArca();
                 return;
             }
@@ -904,6 +910,35 @@ public class HistorialVentasController implements Initializable {
                 }
             }
         }
+    }
+
+    /**
+     * Si alguna de las ventas ya se exportó para ARCA, avisa y pregunta si
+     * seguir (para no subirlas dos veces). Devuelve true si se puede seguir.
+     */
+    private boolean confirmarSiYaExportadas(List<Venta> ventas) {
+        int yaExportadas = 0;
+        LocalDateTime ultimaVez = null;
+        for (Venta v : ventas) {
+            ExportacionArca exp = v.getExportacionArca();
+            if (exp != null) {
+                yaExportadas++;
+                if (!exp.esInicial() && exp.getFecha() != null
+                        && (ultimaVez == null || exp.getFecha().isAfter(ultimaVez))) {
+                    ultimaVez = exp.getFecha();
+                }
+            }
+        }
+        if (yaExportadas == 0) {
+            return true;
+        }
+        String cuantas = yaExportadas == ventas.size()
+                ? (ventas.size() == 1 ? "La venta de este período ya se exportó" : "Las " + ventas.size() + " ventas de este período ya se exportaron")
+                : yaExportadas + " de las " + ventas.size() + " ventas de este período ya se exportaron";
+        return confirmar("Ventas ya exportadas", "Estas ventas ya se exportaron antes",
+                cuantas + " para ARCA"
+                + (ultimaVez != null ? " (la última vez el " + ultimaVez.format(FORMATO_ARCA) + ")" : "") + ".\n\n"
+                + "Si las volvés a subir, en ARCA quedarían duplicadas.\n\n¿Deseás continuar igual?");
     }
 
     /** Texto de aviso si la venta ya salió en un Excel para ARCA (vacío si no). */
